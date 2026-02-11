@@ -1,6 +1,5 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
-//#include <stdint.h>     // uint8_t, uint16_t, uint32_t
 #include <unistd.h>     // read, write, close
 #include <cstring>
 #include <cstdio>
@@ -64,7 +63,7 @@ int main() {
     if (rv) { die("bind()"); } 
 
     // Step 4: Listen
-    rv = listen(fd, SOMAXCONN);     // socket is usually created here. The OS will automatically handle TCP handshakes and place established connections in a queue.
+    rv = listen(fd, SOMAXCONN);     // listening socket is created here. The OS will automatically handle TCP handshakes and place established connections in a queue.
     if (rv) { die("listen()"); }
 
     // Step 5: Accept connections
