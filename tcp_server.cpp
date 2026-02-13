@@ -1,10 +1,11 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>     // read, write, close
+#include <errno.h>
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
-/*
+/* 
 struct in_addr {
     uint32_t       s_addr;     // IPv4 in big-endian
 };
@@ -28,8 +29,15 @@ struct sockaddr_in6 {
     uint32_t        sin6_scope_id; // ignore
 };
 */
-void msg(const char* s) { perror(s); }
-void die(const char* s) { perror(s); exit(1); }
+static void msg(const char *msg) {
+    fprintf(stderr, "%s\n", msg);
+}
+
+static void die(const char *msg) {
+    int err = errno;
+    fprintf(stderr, "[%d] %s\n", err, msg);
+    abort();
+}
 
 // Step 6: Read & write
 static void do_something(int connfd) {

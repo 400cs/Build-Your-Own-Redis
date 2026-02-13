@@ -1,12 +1,16 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#include <errno.h>
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
 
-void die(const char* s) {perror(s); exit(1);}
-
+static void die(const char *msg) {
+    int err = errno;
+    fprintf(stderr, "[%d] %s\n", err, msg);
+    abort();
+}
 
 int main() {
     // create socket descriptor
