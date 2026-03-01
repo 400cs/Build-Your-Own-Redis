@@ -2,6 +2,8 @@
 #include <netinet/in.h>
 #include <unistd.h>     // read, write, close
 #include <errno.h>
+#include <fcntl.h>
+
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -40,14 +42,24 @@ static void die(const char *msg) {
     abort();
 }
 
+static void fd_set_nonblock(int fd) {
+    int flags = fcntl(fd, F_GETFL, 0);  // get the flags
+    flags |= O_NONBLOCK;                // modify the flags
+    fcntl(fd, F_SETFL, flags);          // set the flags
+    // TODO: handle errno 
+}
+
 // Step 6: Read & write
 /* read/write can return less than the requested number of bytes under normal conditions 
    To actually read/write n bytes from/to a TCP socket. You must do it in a loop.
 */
 static int32_t read_full(int fd, char *buf, size_t n) {
     while (n > 0) {
-        ssize_t rv = read(fd, buf, n);
-        if (rv <= 0) {
+        ssize_t rv = read(fd, buf, n);  // read can also be interrupted by a signal because it must wait if the buffer is empty.
+        if (rv < 0 && errno == EINTR) { // In this case, 0 bytes are read, but the return value is -1 and errno is EINTR. This is not an error. 
+            continue;
+        }
+        else if (rv <= 0) {
             return -1;  // error, or unexpected EOF
         }
         assert((size_t)rv <= n);
@@ -146,6 +158,20 @@ int main() {
             }
         }
         close(connfd);
+        /*
+        want_read = [...]           # socket fds
+        want_write = [...]          # socket fds
+        can_read, can_write = wait_for_readiness(want_read, want_write) # blocks!
+        
+        for fd in can_read:
+            data = read_nb(fd)      # non-blocking, only consume from the buffer
+            handle_data(fd, data)   # application logic without IO
+        
+        for fd in can_write:
+            data = pending_data(fd) # produced by the application
+            n = write_nb(fd, data)  # non-blocking, only append to the buffer
+            data_written(fd, n)     # n <= len(data), limited by the available space
+        */
     }
 
     return 0;
